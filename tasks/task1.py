@@ -1,7 +1,16 @@
 # as it turned out, import of sys.path.insert is not needed here
-from tbp.monty.frameworks.models.object_model import GridObjectModel  # noqa: I001
-import numpy as np
+
+import logging
+
 import matplotlib.pyplot as plt
+import numpy as np
+
+from tbp.monty.frameworks.models.object_model import (
+  GridObjectModel,
+  GridTooSmallError,
+)
+
+logger = logging.getLogger(__name__)
 
 model = GridObjectModel(
   "test_model",
@@ -17,15 +26,23 @@ def dataset ():
   features = {  # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
     "fdots": np.random.rand(10, 3) * 0.3
   }
-  model.build_model(
-    locations,
-    features
-  )
-  print("Drawing graph...")
+  try:
+    model.build_model(
+      locations,
+      features
+    )
+    print("Drawing graph...")
+  except GridTooSmallError:
+    logger.warning(
+        "Grid too small for given locations. Not building a model "
+    )
+  set_graph_grid(locations)
 
+def set_graph_grid(locations):
   fig = plt.figure()                          # canvas
   ax = fig.add_subplot(projection="3d")       # 3D-axes on the canvas
-  ax.scatter(locations[:, 0], locations[:, 1], locations[:, 2])  # dots
+  # mplot3d is untyped in matplotlib 3.7, so Pylance infers zs: int from the default zs=0  # noqa: E501
+  ax.scatter(locations[:, 0], locations[:, 1], locations[:, 2])  # pyright: ignore[reportArgumentType]
   # ----------------------------------------
   # Borders of 50 cells on each axis considering location of the model's grid
   n = model._num_voxels_per_dim
@@ -60,4 +77,5 @@ def dataset ():
   # ----------------------------------------
   ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")      # axes labels
   plt.show()
+
 dataset()
