@@ -12,13 +12,6 @@ from tbp.monty.frameworks.models.object_model import (
 
 logger = logging.getLogger(__name__)
 
-model = GridObjectModel(
-  "test_model",
-  max_nodes=10,  # the maximum number of nodes that will remain in the graph. The cells that contain the highest number of observations are the ones that remain.
-  max_size=0.6,  # in meters
-  num_voxels_per_dim=50  # number of cells of the grid
-)
-
 def dataset ():
   # locations — массив 3D-координат точек, которые "посетил" сенсор на поверхности объекта (то, что мы сами генерировали случайно, а в реальном пайплайне это выход DepthTo3DLocations + сенсорного модуля — позиция патча в системе отсчёта объекта). По ним строится воксельная сетка (якорение на locations[0], масштаб/офсет).  # noqa: E501, RUF003
   locations = np.random.rand(10, 3) * 0.3  # must be not larger than max_size / 2
@@ -26,19 +19,32 @@ def dataset ():
   features = {  # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
     "fdots": np.random.rand(10, 3) * 0.3
   }
-  try:
-    model.build_model(
-      locations,
-      features
+  ndpn = {"nodes": 10, "points": np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]])}
+  ft = [
+    {"size": 1, **ndpn},
+    {"size": 2, **ndpn},
+  ]
+  for mx in ft:
+    model = GridObjectModel(
+      "test_model",
+      max_nodes=mx["nodes"],  # the maximum number of nodes that will remain in the graph. The cells that contain the highest number of observations are the ones that remain.
+      max_size=mx["size"],  # in meters
+      num_voxels_per_dim=10  # number of cells of the grid
     )
-    print("Drawing graph...")
-  except GridTooSmallError:
-    logger.warning(
-        "Grid too small for given locations. Not building a model "
-    )
-  plot_points_and_grid(locations)
+    try:
+      model.build_model(
+        locations,
+        features
+      )
+      print("Drawing graph...")
+    except GridTooSmallError:
+      logger.warning(
+          "Grid too small for given locations. Not building a model "
+      )
+    plot_points_and_grid(locations, model)
+  plt.show()
 
-def plot_points_and_grid(locations):
+def plot_points_and_grid(locations, model):
   fig = plt.figure()                          # canvas
   ax = fig.add_subplot(projection="3d")       # 3D-axes on the canvas
   # mplot3d is untyped in matplotlib 3.7, so Pylance infers zs: int from the default zs=0  # noqa: E501
@@ -56,26 +62,20 @@ def plot_points_and_grid(locations):
   x, y, z = edges
 
   # Drow lines on three surfaces of the cube
+  grid_style = {"color": "gray", "linewidth": 0.35}
   for yi in y:
-    ax.plot([x[0], x[-1]], [yi, yi], [z[0], z[0]],
-    color="gray", linewidth=0.35)
+    ax.plot([x[0], x[-1]], [yi, yi], [z[0], z[0]], **grid_style)
   for zi in z:
-    ax.plot([x[0], x[-1]], [y[0], y[0]], [zi, zi],
-    color="gray", linewidth=0.35)
+    ax.plot([x[0], x[-1]], [y[0], y[0]], [zi, zi], **grid_style)
   for xi in x:
-    ax.plot([xi, xi], [y[0], y[-1]], [z[0], z[0]],
-    color="gray", linewidth=0.35)
+    ax.plot([xi, xi], [y[0], y[-1]], [z[0], z[0]], **grid_style)
   for zi in z:
-    ax.plot([x[0], x[0]], [y[0], y[-1]], [zi, zi],
-    color="gray", linewidth=0.35)
+    ax.plot([x[0], x[0]], [y[0], y[-1]], [zi, zi], **grid_style)
   for xi in x:
-    ax.plot([xi, xi], [y[0], y[0]], [z[0], z[-1]],
-    color="gray", linewidth=0.35)
+    ax.plot([xi, xi], [y[0], y[0]], [z[0], z[-1]], **grid_style)
   for yi in y:
-    ax.plot([x[0], x[0]], [yi, yi], [z[0], z[-1]],
-    color="gray", linewidth=0.35)
+    ax.plot([x[0], x[0]], [yi, yi], [z[0], z[-1]], **grid_style)
   # ----------------------------------------
   ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")      # axes labels
-  plt.show()
 
 dataset()
