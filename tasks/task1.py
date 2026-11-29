@@ -13,34 +13,34 @@ from tbp.monty.frameworks.models.object_model import (
 logger = logging.getLogger(__name__)
 
 def dataset ():
-  # locations — массив 3D-координат точек, которые "посетил" сенсор на поверхности объекта (то, что мы сами генерировали случайно, а в реальном пайплайне это выход DepthTo3DLocations + сенсорного модуля — позиция патча в системе отсчёта объекта). По ним строится воксельная сетка (якорение на locations[0], масштаб/офсет).  # noqa: E501, RUF003
-  # locations = np.random.rand(10, 3) * 0.3  # must be not larger than max_size / 2
-  # features — словарь непространственных признаков, привязанных к этим же точкам (здесь — произвольный ключ "fdots" со случайными числами; в реальном пайплайне это то, что сенсорный модуль извлёк в этой точке — например, кривизна, цвет и т.п.). Каждой строке locations[i] соответствует запись features[key][i]  # noqa: E501, RUF003
-
-  # ndpn = {"nodes": 10, "points": np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]])}
-
-  features = {  # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
-    "fdots": np.random.rand(10, 3) * 0.3
-  }
+  # locations — массив 3D-координат точек, которые "посетил" сенсор на поверхности объекта (в реальном пайплайне это выход DepthTo3DLocations + сенсорного модуля — позиция патча в системе отсчёта объекта). По ним строится воксельная сетка (якорение на locations[0], масштаб/офсет).  # noqa: E501, RUF003
+  # features — словарь непространственных признаков, привязанных к этим же точкам
+  # (здесь — произвольный ключ "fdots" со случайными числами;
+  # в реальном пайплайне это то, что сенсорный модуль извлёк в этой точке
+  # — например, кривизна, цвет и т.п.).
+  # Каждой строке locations[i] соответствует запись features[key][i]  # noqa: E501, RUF003
 
   ft = [
-    {"size": 1, "nodes": 10, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
-    {"size": 2, "nodes": 10, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    {"size": 1, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    {"size": 2, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    {"size": 2.5, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    {"size": 2, "points": np.array([[1,1,0], [0,0,0], [0,1,0], [1,0,0]])},
   ]
-  for feature in ft:
+  for case in ft:
     model = GridObjectModel(
       "test_model",
       # the maximum number of nodes that will remain in the graph
       # The cells containing the highest number of observations are the ones that remain
-      max_nodes=feature["nodes"],
-      max_size=feature["size"],  # in meters
+      max_nodes=len(case["points"]),
+      max_size=case["size"],  # in meters
       num_voxels_per_dim=10  # number of cells of the grid
     )
     try:
       model.build_model(
         # locations,
-        feature["points"],
-        {"fdots": np.random.rand(len(feature["points"]), 3) * 0.3}
+        case["points"],
+        # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
+        {"fdots": np.random.rand(len(case["points"]), 3) * 0.3}
       )
       print("Drawing graph...")
     except GridTooSmallError:
@@ -49,14 +49,17 @@ def dataset ():
       )
     plot_points_and_grid(
       # locations,
-      feature["points"],
+      case["points"],
       model
     )
   plt.show()
 
 def plot_points_and_grid(locations, model):
-  fig = plt.figure()                          # canvas
-  ax = fig.add_subplot(projection="3d")       # 3D-axes on the canvas
+  fig = plt.figure()  # canvas
+  ax = fig.add_subplot(projection="3d")  # 3D-axes on the canvas
+  # create labels for points
+  for i, p in enumerate(locations):
+    ax.text(p[0], p[1], p[2], f" {i}: x={p[0]}, y={p[1]}, z={p[2]}")
   # mplot3d is untyped in matplotlib 3.7, so Pylance infers zs: int from the default zs=0  # noqa: E501
   ax.scatter(locations[:, 0], locations[:, 1], locations[:, 2])  # pyright: ignore[reportArgumentType]
   # ----------------------------------------
@@ -86,6 +89,6 @@ def plot_points_and_grid(locations, model):
   for yi in y:
     ax.plot([x[0], x[0]], [yi, yi], [z[0], z[-1]], **grid_style)
   # ----------------------------------------
-  ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")      # axes labels
+  ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")  # axes labels
 
 dataset()
