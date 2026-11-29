@@ -14,34 +14,44 @@ logger = logging.getLogger(__name__)
 
 def dataset ():
   # locations — массив 3D-координат точек, которые "посетил" сенсор на поверхности объекта (то, что мы сами генерировали случайно, а в реальном пайплайне это выход DepthTo3DLocations + сенсорного модуля — позиция патча в системе отсчёта объекта). По ним строится воксельная сетка (якорение на locations[0], масштаб/офсет).  # noqa: E501, RUF003
-  locations = np.random.rand(10, 3) * 0.3  # must be not larger than max_size / 2
+  # locations = np.random.rand(10, 3) * 0.3  # must be not larger than max_size / 2
   # features — словарь непространственных признаков, привязанных к этим же точкам (здесь — произвольный ключ "fdots" со случайными числами; в реальном пайплайне это то, что сенсорный модуль извлёк в этой точке — например, кривизна, цвет и т.п.). Каждой строке locations[i] соответствует запись features[key][i]  # noqa: E501, RUF003
+
+  # ndpn = {"nodes": 10, "points": np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]])}
+
   features = {  # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
     "fdots": np.random.rand(10, 3) * 0.3
   }
-  ndpn = {"nodes": 10, "points": np.array([[0, 0, 0], [0, 1, 0], [1, 0, 0], [1, 1, 0]])}
+
   ft = [
-    {"size": 1, **ndpn},
-    {"size": 2, **ndpn},
+    {"size": 1, "nodes": 10, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    {"size": 2, "nodes": 10, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
   ]
-  for mx in ft:
+  for feature in ft:
     model = GridObjectModel(
       "test_model",
-      max_nodes=mx["nodes"],  # the maximum number of nodes that will remain in the graph. The cells that contain the highest number of observations are the ones that remain.
-      max_size=mx["size"],  # in meters
+      # the maximum number of nodes that will remain in the graph
+      # The cells containing the highest number of observations are the ones that remain
+      max_nodes=feature["nodes"],
+      max_size=feature["size"],  # in meters
       num_voxels_per_dim=10  # number of cells of the grid
     )
     try:
       model.build_model(
-        locations,
-        features
+        # locations,
+        feature["points"],
+        {"fdots": np.random.rand(len(feature["points"]), 3) * 0.3}
       )
       print("Drawing graph...")
     except GridTooSmallError:
       logger.warning(
           "Grid too small for given locations. Not building a model "
       )
-    plot_points_and_grid(locations, model)
+    plot_points_and_grid(
+      # locations,
+      feature["points"],
+      model
+    )
   plt.show()
 
 def plot_points_and_grid(locations, model):
