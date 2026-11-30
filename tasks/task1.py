@@ -42,11 +42,9 @@ def dataset ():
         # на самом деле значения не используются, этот код нужен для создания формально необходимого параметра features  # noqa: E501
         {"fdots": np.random.rand(len(case["points"]), 3) * 0.3}
       )
-      print("Drawing graph...")
+      print(f"Model built. Nodes: {model.num_nodes}")
     except GridTooSmallError:
-      logger.warning(
-          "Grid too small for given locations. Not building a model "
-      )
+      logger.warning("Grid too small for given locations. Not building a model ")
     plot_points_and_grid(
       # locations,
       case["points"],
@@ -59,7 +57,7 @@ def plot_points_and_grid(locations, model):
   ax = fig.add_subplot(projection="3d")  # 3D-axes on the canvas
   # create labels for points
   for i, p in enumerate(locations):
-    ax.text(p[0], p[1], p[2], f" {i}: x={p[0]}, y={p[1]}, z={p[2]}")
+    ax.text(p[0], p[1], p[2], f" {i+1}: x={p[0]}, y={p[1]}, z={p[2]}")
   # mplot3d is untyped in matplotlib 3.7, so Pylance infers zs: int from the default zs=0  # noqa: E501
   ax.scatter(locations[:, 0], locations[:, 1], locations[:, 2])  # pyright: ignore[reportArgumentType]
   # ----------------------------------------

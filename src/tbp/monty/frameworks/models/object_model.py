@@ -462,6 +462,7 @@ class GridObjectModel(GraphObjectModel):
         num_neighbors,
         return_distance=False,
     ):
+        # this method is needed for detecting, not for learning
         """Find nearest neighbors in graph for list of search locations.
 
         Note:
