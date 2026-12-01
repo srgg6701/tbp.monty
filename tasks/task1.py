@@ -21,10 +21,18 @@ def dataset ():
   # Каждой строке locations[i] соответствует запись features[key][i]  # noqa: E501, RUF003
 
   ft = [
-    {"size": 1, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
-    {"size": 2, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
-    {"size": 2.5, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
-    {"size": 2, "points": np.array([[1,1,0], [0,0,0], [0,1,0], [1,0,0]])},
+    # {"size": 1, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    # {"size": 2, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    # {"size": 2.5, "points": np.array([[0,0,0], [0,1,0], [1,0,0], [1,1,0]])},
+    # {"size": 2, "points": np.array([[1,1,0], [0,0,0], [0,1,0], [1,0,0]])},
+    {"size": 1, "points": np.array([
+      [0,0,0], [-0.5,0,0], [-0.4,0,0], [-0.3,0,0], [-0.2,0,0],
+      [-0.1,0,0], [0.1,0,0], [0.2,0,0], [0.3,0,0], [0.5,0,0]
+    ])},
+    {"size": 1, "points": np.array([
+      [0,0,0], [-0.5,0,0], [-0.4,0,0], [-0.3,0,0], [-0.2,0,0],
+      [-0.1,0,0], [0.1,0,0], [0.2,0,0], [0.6,0,0], [0.5,0,0]
+    ])},
   ]
   for case in ft:
     model = GridObjectModel(
@@ -55,6 +63,10 @@ def dataset ():
 def plot_points_and_grid(locations, model):
   fig = plt.figure()  # canvas
   ax = fig.add_subplot(projection="3d")  # 3D-axes on the canvas
+  ax.set_xlim(-1.5, 2)
+  ax.set_ylim(-1.5, 2)
+  ax.set_zlim(-1.5, 2)
+  ax.view_init(elev=90, azim=-90)
   # create labels for points
   for i, p in enumerate(locations):
     ax.text(p[0], p[1], p[2], f" {i+1}: x={p[0]}, y={p[1]}, z={p[2]}")
@@ -62,10 +74,10 @@ def plot_points_and_grid(locations, model):
   ax.scatter(locations[:, 0], locations[:, 1], locations[:, 2])  # pyright: ignore[reportArgumentType]
   # ----------------------------------------
   # Borders of 50 cells on each axis considering location of the model's grid
-  n = model._num_voxels_per_dim
+  n = model._num_voxels_per_dim  # 10
   scale = model._location_scale_factor
   offset = model._location_offset  # attached to the first observed dot on the graph
-
+  # границы листа модели
   edges = [
     (np.arange(n + 1) - 0.5 - offset[i]) / scale
     for i in range(3)
@@ -86,7 +98,9 @@ def plot_points_and_grid(locations, model):
     ax.plot([xi, xi], [y[0], y[0]], [z[0], z[-1]], **grid_style)
   for yi in y:
     ax.plot([x[0], x[0]], [yi, yi], [z[0], z[-1]], **grid_style)
-  # ----------------------------------------
-  ax.set_xlabel("x"); ax.set_ylabel("y"); ax.set_zlabel("z")  # axes labels
+  # axes labels
+  ax.set_xlabel("x")
+  ax.set_ylabel("y")
+  ax.set_zlabel("z")
 
 dataset()
